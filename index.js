@@ -30,4 +30,20 @@ bot.command('ss', async (ctx) => {
   await ctx.replySticker(imagen, { audio: { file: './risa.mp3', durationMs: 4200 } });
 });
 
+bot.command('tienda', (ctx) =>
+  ctx.reply('¿Qué quieres ver?', {
+    buttons: [
+      [OrbitxBot.button('Planes', 'plans'), OrbitxBot.button('Ofertas', 'offers')],
+      [OrbitxBot.button('Copiar cupón', { copy: 'ORBITX10' })],
+    ],
+  }),
+);
+
+// ctx.data es el dato del botón que tocaron.
+bot.action(/^(plans|offers)$/, (ctx) =>
+  ctx.edit(ctx.data === 'plans' ? 'Estos son los planes...' : 'Las ofertas de hoy...', {
+    buttons: [[OrbitxBot.button('Volver', 'back')]],
+  }),
+);
+
 bot.start();
