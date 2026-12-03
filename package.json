@@ -1,0 +1,16 @@
+{
+  "name": "mai-wabot",
+  "version": "1.0.0",
+  "description": "Bot de WhatsApp Mai-wabot con código de 8 dígitos",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "author": "sakurajima285",
+  "license": "ISC",
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "pino": "^9.3.2"
+  }
+}
