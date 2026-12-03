@@ -1,138 +1,82 @@
-import { OrbitxBot } from 'orbitx-bot';
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
+const pino = require('pino');
+const readline = require('readline');
 
-// Usa la variable de entorno por seguridad, o reemplaza el texto por tu nueva clave
-const API_KEY = process.env.ORBITX_BOT_KEY || 'oxu_bbm4efjd59_dCkU4zXpYELcGmMTXlFOPUZX7RWkH9wDKdtWcEAY';
+// Nombre del bot
+const BOT_NAME = 'Mai-wabot';
 
-const bot = new OrbitxBot(API_KEY, {
-  prefixes: ['/', '.', '!', '#'], // Prefijos aceptados
-  owners: ['@tu_usuario'] // Cambia esto por tu @ de ORBITX para comandos exclusivos
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout
 });
 
-// Registrar sugerencias de comandos en el chat
-bot.setCommands([
-  { command: 'menu', description: 'Muestra el menú principal de Mai wabot' },
-  { command: 's', description: 'Convierte una foto citada en sticker' },
-  { command: 'perfil', description: 'Muestra tu perfil o el de alguien mencionado' },
-  { command: 'cerrar', description: 'Cierra el grupo (solo admins)' },
-  { command: 'abrir', description: 'Abre el grupo (solo admins)' },
-  { command: 'kick', description: 'Expulsa a un usuario mencionado (solo admins)' },
-  { command: 'ping', description: 'Comprueba si el bot está activo' }
-]);
+const question = (text) => new Promise(resolve => rl.question(text, resolve));
 
-// --- MENÚ PRINCIPAL ---
-bot.command(['menu', 'start', 'ayuda'], (ctx) => {
-  ctx.reply(`✨ ¡Hola ${ctx.from.name}! Soy **Mai wabot**.\nSelecciona una categoría para ver mis comandos:`, {
-    menu: OrbitxBot.menu('Ver Comandos', [
-      OrbitxBot.section('Herramientas', [
-        OrbitxBot.option('Stickers y Multimedia', 'cat:media', { description: 'Crear stickers desde fotos', tag: 'FUN' }),
-        OrbitxBot.option('Perfiles', 'cat:info', { description: 'Consultar datos de usuarios', tag: 'INFO' })
-      ]),
-      OrbitxBot.section('Administración', [
-        OrbitxBot.option('Comandos de Grupo', 'cat:admin', { description: 'Abrir, cerrar y moderar', tag: 'ADMIN' })
-      ])
-    ], { title: 'Panel de Mai wabot' }),
-    buttons: [
-      [OrbitxBot.button('Estado del Bot', 'btn:ping', { style: 'primary' })]
-    ]
+async function startMai() {
+  const { state, saveCreds } = await useMultiFileAuthState('./session-mai');
+
+  const sock = makeWASocket({
+    logger: pino({ level: 'silent' }),
+    printQRInTerminal: false, // No usamos QR, usamos código de 8 dígitos
+    auth: state,
+    browser: [BOT_NAME, 'Chrome', '1.0.0'],
   });
-});
 
-// Respuestas a las opciones del menú y botones
-bot.action('cat:media', (ctx) => {
-  ctx.edit('🎨 **Multimedia:**\n• Responde a una imagen con `.s` para convertirla en sticker.\n• Responde con `.scirculo` para un sticker circular con borde.', {
-    buttons: [[OrbitxBot.button('⬅️ Volver', 'btn:back')]]
-  });
-});
+  sock.ev.on('creds.update', saveCreds);
 
-bot.action('cat:info', (ctx) => {
-  ctx.edit('ℹ️ **Información:**\n• `/perfil` — Mira tus estadísticas.\n• `/perfil @usuario` — Mira el perfil de otra persona.', {
-    buttons: [[OrbitxBot.button('⬅️ Volver', 'btn:back')]]
-  });
-});
+  // Si no está registrado, pide el número y genera el código de 8 dígitos
+  if (!sock.authState.creds.registered) {
+    console.log(`\n=== ${BOT_NAME} ===`);
+    const phoneNumber = await question('Ingresa tu número con código de país (ej: 584123456789): ');
+    
+    // Limpia el número
+    const cleanNumber = phoneNumber.replace(/[^0-9]/g, '');
 
-bot.action('cat:admin', (ctx) => {
-  ctx.edit('🛡️ **Administración (Requiere que Mai sea admin):**\n• `/abrir` — Permite escribir a todos.\n• `/cerrar` — Solo admins escriben.\n• `/kick @usuario` — Expulsa a un miembro.', {
-    buttons: [[OrbitxBot.button('⬅️ Volver', 'btn:back')]]
-  });
-});
-
-bot.action('btn:ping', (ctx) => ctx.reply('🏓 ¡Pong! Mai wabot está en línea y funcionando.'));
-
-bot.action('btn:back', (ctx) => {
-  ctx.edit('✨ Toca el botón de abajo o escribe `/menu` para abrir las opciones nuevamente.');
-});
-
-// --- COMANDOS DE UTILIDAD ---
-bot.command('ping', (ctx) => ctx.reply('🏓 ¡Pong! Mai wabot activa.'));
-
-bot.command(['s', 'sticker'], async (ctx) => {
-  const imagen = await ctx.downloadQuoted(0, { format: 'png' });
-  if (!imagen) return ctx.reply('❌ Responde a una foto con `/s` para crear un sticker.');
-  await ctx.replySticker(imagen);
-});
-
-bot.command('scirculo', async (ctx) => {
-  const imagen = await ctx.downloadQuoted(0, { format: 'png' });
-  if (!imagen) return ctx.reply('❌ Responde a una foto con `/scirculo`.');
-  await ctx.replySticker(imagen, { shape: 'circle', border: true });
-});
-
-bot.command('perfil', async (ctx) => {
-  const [id] = ctx.message.mentions;
-  const p = await bot.getUser({ userId: id || ctx.from.id });
-  const texto = `👤 **${p.name}** (@${p.handle})\n📝 ${p.bio || 'Sin descripción'}\n👥 ${p.friends} amigos · ${p.followers} seguidores`;
-  
-  if (p.hasPhoto) {
-    const foto = await bot.getUserPhoto({ userId: p.id });
-    await ctx.replyPhoto(foto, { caption: texto });
-  } else {
-    await ctx.reply(texto);
+    try {
+      const code = await sock.requestPairingCode(cleanNumber);
+      console.log(`\nTu código de vinculación de ${BOT_NAME} es: ${code}`);
+      console.log('Ve a WhatsApp > Dispositivos vinculados > Vincular con número de teléfono y ponlo ahí.');
+      console.log('El código es de 8 dígitos y expira en unos segundos, si expira vuelve a correr el bot.\n');
+    } catch (e) {
+      console.log('Error generando código:', e.message);
+    }
   }
-});
 
-// --- COMANDOS DE GRUPOS ---
-bot.command('cerrar', async (ctx) => {
-  if (!ctx.isGroup || !ctx.isAdmin) return ctx.reply('⚠️ Este comando es solo para admins en grupos.');
-  await ctx.closeGroup();
-  await ctx.reply('🔒 Grupo cerrado. Solo los administradores pueden enviar mensajes.');
-});
+  sock.ev.on('connection.update', async (update) => {
+    const { connection, lastDisconnect } = update;
+    if (connection === 'open') {
+      console.log(`✅ ${BOT_NAME} conectado correctamente!`);
+      rl.close();
+    }
+    if (connection === 'close') {
+      const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+      console.log('Conexión cerrada, reconectando...', shouldReconnect);
+      if (shouldReconnect) startMai();
+    }
+  });
 
-bot.command('abrir', async (ctx) => {
-  if (!ctx.isGroup || !ctx.isAdmin) return ctx.reply('⚠️ Este comando es solo para admins en grupos.');
-  await ctx.openGroup();
-  await ctx.reply('🔓 Grupo abierto. Todos pueden escribir nuevamente.');
-});
+  // === COMANDOS DEL BOT ===
+  sock.ev.on('messages.upsert', async ({ messages }) => {
+    const msg = messages[0];
+    if (!msg.message || msg.key.fromMe) return;
 
-bot.command('kick', async (ctx) => {
-  if (!ctx.isGroup || !ctx.isAdmin) return ctx.reply('⚠️ Necesitas ser admin para expulsar.');
-  const [persona] = ctx.message.mentions;
-  if (!persona) return ctx.reply('❌ Menciona a alguien con `@usuario` para expulsarlo.');
-  await ctx.kick(persona);
-  await ctx.reply('👢 Usuario expulsado del grupo.');
-});
+    const from = msg.key.remoteJid;
+    const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
 
-// Bienvenida automática
-bot.on('join', (ctx) => {
-  ctx.reply('👋 ¡Bienvenido/a al grupo! Escribe `/menu` para ver en qué puedo ayudarte.');
-});
+    console.log(`Mensaje de ${from}: ${text}`);
 
-// --- SISTEMA ANTI-ELIMINAR MENSAJES ---
-const historialMensajes = new Map();
+    if (text.toLowerCase() === '!ping') {
+      await sock.sendMessage(from, { text: `Pong! Soy ${BOT_NAME} ✨` });
+    }
 
-bot.on('message', (ctx, next) => {
-  if (ctx.text) {
-    historialMensajes.set(`${ctx.chatId}:${ctx.message.seq}`, ctx.text);
-  }
-  return next();
-});
+    if (text.toLowerCase() === '!menu') {
+      await sock.sendMessage(from, { text: `Hola! Soy *${BOT_NAME}*\n\nComandos:\n!ping - Probar que estoy viva\n!menu - Ver este menú\n!info - Info del bot` });
+    }
 
-bot.on('deleted', (ctx) => {
-  const textoBorrado = historialMensajes.get(`${ctx.chatId}:${ctx.deleted.seq}`);
-  if (textoBorrado) {
-    ctx.reply(`👀 **Mensaje eliminado detectado:**\n@${ctx.from.handle} borró: "${textoBorrado}"`);
-  }
-});
+    if (text.toLowerCase() === '!info') {
+      await sock.sendMessage(from, { text: `*${BOT_NAME}*\nCreadora: Mai Sakurajima\nVersión: 1.0.0\nModo: Código de vinculación 8 dígitos` });
+    }
+  });
+}
 
-// Iniciar el bot
-bot.start();
-console.log('🤖 Mai wabot se ha iniciado correctamente.');
+startMai();
