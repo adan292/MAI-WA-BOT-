@@ -46,4 +46,22 @@ bot.action(/^(plans|offers)$/, (ctx) =>
   }),
 );
 
+bot.command('play', (ctx) =>
+  ctx.reply('Resultado encontrado', {
+    menu: OrbitxBot.menu('Menú de descarga', [
+      OrbitxBot.section('Audio', [
+        OrbitxBot.option('Audio MP3', 'dl:mp3', { description: 'Nota de audio', tag: 'MP3' }),
+        OrbitxBot.option('Audio como documento', 'dl:mp3doc'),
+      ]),
+      OrbitxBot.section('Video', [
+        OrbitxBot.option('Video 360p', 'dl:360', { tag: '360p' }),
+        OrbitxBot.option('Video 720p', 'dl:720', { description: 'HD' }),
+      ]),
+    ], { title: 'Elige la calidad' }),
+    buttons: [[OrbitxBot.button('Cancelar', 'dl:no', { style: 'danger' })]],
+  }),
+);
+
+bot.action(/^dl:/, (ctx) => ctx.reply('Elegiste ' + ctx.data));
+
 bot.start();
