@@ -1,5 +1,5 @@
 {
-  "name": "Mai",
+  "name": "mai-wabot",
   "type": "module",
   "main": "index.js",
   "dependencies": {
