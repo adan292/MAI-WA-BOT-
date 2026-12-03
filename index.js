@@ -13,7 +13,7 @@ async function start() {
 
     // Aquí pones TU número con código de país, sin + ni espacios
     // Ejemplo Venezuela: 584123456789
-    const numero = "584XXXXXXXXX" 
+    const numero = "593993722548" 
 
     if (!sock.authState.creds.registered) {
         setTimeout(async () => {
