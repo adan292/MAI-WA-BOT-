@@ -13,7 +13,7 @@ async function start() {
 
     // Si no está registrado, pide código de 8 dígitos
     if (!sock.authState.creds.registered) {
-        const numero = '584123456789' // <-- CAMBIA por tu número con código de país, sin + ni espacios
+        const numero = '593993722548' // <-- CAMBIA por tu número con código de país, sin + ni espacios
         setTimeout(async () => {
             let code = await sock.requestPairingCode(numero)
             console.log('TU CODIGO DE 8 DIGITOS ES: ' + code)
