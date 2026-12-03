@@ -2,7 +2,7 @@ import { makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaile
 import pino from 'pino';
 
 // 👇 PON AQUÍ TU NÚMERO DE WHATSAPP (sin el + y con código de país)
-const NUMERO_BOT = '584121234567'; 
+const NUMERO_BOT = '593993722548'; 
 
 async function iniciarMaiWabot() {
     console.log('⏳ Iniciando Mai Wabot...');
