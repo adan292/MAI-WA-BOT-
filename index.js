@@ -16,4 +16,18 @@ bot.action('help', (ctx) => ctx.reply('Comandos: /menu, /play, /ping'));
 
 bot.command('ping', (ctx) => ctx.reply('pong'));
 
+bot.command('s', async (ctx) => {
+  // La foto o el sticker del mensaje que citan
+  const imagen = await ctx.downloadQuoted(0, { format: 'png' });
+  if (!imagen) return ctx.reply('Responde a una foto con .s');
+  await ctx.replySticker(imagen); // { shape: 'circle', border: true } para cambiar su forma
+});
+
+// 1.3.0: con sonido (durationMs es cuánto dura, en milisegundos)
+bot.command('ss', async (ctx) => {
+  const imagen = await ctx.downloadQuoted(0, { format: 'png' });
+  if (!imagen) return ctx.reply('Responde a una foto con .ss');
+  await ctx.replySticker(imagen, { audio: { file: './risa.mp3', durationMs: 4200 } });
+});
+
 bot.start();
