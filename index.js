@@ -1,55 +1,54 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys')
 const pino = require('pino')
+const readline = require('readline')
+
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+const question = (text) => new Promise((resolve) => rl.question(text, resolve))
 
 async function start() {
     const { state, saveCreds } = await useMultiFileAuthState('./session-mai')
-    
     const sock = makeWASocket({
         logger: pino({ level: 'silent' }),
         printQRInTerminal: false,
         auth: state,
-        browser: ["Mai wabot", "Chrome", "1.0.0"]
+        browser: ["Ubuntu", "Chrome", "20.0.04"]
     })
 
-    // Aquí pones TU número con código de país, sin + ni espacios
-    // Ejemplo Venezuela: 584123456789
-    const numero = "593993722548" 
-
     if (!sock.authState.creds.registered) {
+        const numero = await question('Pon tu número con código de país, ej 584123456789: ')
+        // Esto es lo importante: espera 5 segundos
         setTimeout(async () => {
-            let code = await sock.requestPairingCode(numero)
-            console.log(`\n✨ TU CÓDIGO DE MAI WABOT ES: ${code} ✨`)
-            console.log(`Ve a WhatsApp > Dispositivos vinculados > Vincular con número de teléfono`)
-        }, 3000)
+            try {
+                let code = await sock.requestPairingCode(numero.trim())
+                console.log(`\n===========================`)
+                console.log(`  TU CODIGO MAI WABOT: ${code}`)
+                console.log(`===========================\n`)
+                console.log('Ponlo YA en WhatsApp, tienes 30 segundos')
+            } catch (e) {
+                console.log('Error pidiendo código:', e)
+            }
+        }, 5000)
     }
 
     sock.ev.on('creds.update', saveCreds)
-
     sock.ev.on('connection.update', (update) => {
         const { connection, lastDisconnect } = update
         if (connection === 'close') {
             const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut
-            console.log('Conexión cerrada, reconectando...', shouldReconnect)
             if (shouldReconnect) start()
         } else if (connection === 'open') {
-            console.log('✅ Mai wabot conectada!')
+            console.log('✅ MAI WABOT CONECTADA!')
+            rl.close()
         }
     })
 
-    // Respuestas estilo Mai Sakurajima
     sock.ev.on('messages.upsert', async ({ messages }) => {
         const m = messages[0]
         if (!m.message || m.key.fromMe) return
-        const texto = m.message.conversation || m.message.extendedTextMessage?.text || ""
-        const from = m.key.remoteJid
-
+        const texto = m.message.conversation || ""
         if (texto.toLowerCase() === 'hola') {
-            await sock.sendMessage(from, { text: 'Ara ara~ ¿Me estabas buscando, senpai? Soy Mai, tu wabot. ¿Qué necesitas?' })
-        }
-        if (texto.toLowerCase() === 'mai') {
-            await sock.sendMessage(from, { text: '¿Sí? No me mires tanto que me pongo nerviosa... es broma. Dime.' })
+            await sock.sendMessage(m.key.remoteJid, { text: 'Ara ara~ Hola senpai, soy Mai. Ya estoy vinculada 💜' })
         }
     })
 }
-
 start()
