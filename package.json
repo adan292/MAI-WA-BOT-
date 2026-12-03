@@ -1,0 +1,8 @@
+{
+  "name": "Mai",
+  "type": "module",
+  "main": "index.js",
+  "dependencies": {
+    "orbitx-bot": "https://ctrl.orbitxspace.com/downloads/sdk/orbitx-bot-1.3.0.tgz"
+  }
+}
