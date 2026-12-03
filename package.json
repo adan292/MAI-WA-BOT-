@@ -5,13 +5,12 @@
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js"
+    "start": "node index.js"
   },
   "author": "Mai Sakurajima",
   "license": "ISC",
   "dependencies": {
-    "@whiskeysockets/baileys": "^6.7.18",
-    "pino": "^9.3.2"
+    "@whiskeysockets/baileys": "6.7.9",
+    "pino": "9.3.2"
   }
 }
